@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>West Valley College — Star Collector</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 24px 12px;
+    background: #102b50; color: white; text-align: center;
+    font-family: Arial, sans-serif;
+  }
+  h1 { color: #ffcc33; font-size: clamp(25px, 5vw, 38px); margin: 8px 0; }
+  h2 { margin: 8px 0; }
+  p { margin: 8px 0 14px; }
+  #score { color: #ffcc33; }
+  canvas {
+    display: block; width: min(500px, 96vw); height: auto;
+    margin: 12px auto; background: #eef2f6;
+    border: 4px solid #ffcc33; border-radius: 10px;
+    touch-action: none;
+  }
+  button {
+    padding: 11px 18px; margin: 5px; border: 0; border-radius: 8px;
+    background: #ffcc33; color: #102b50; font-size: 16px;
+    font-weight: bold; cursor: pointer;
+  }
+  .controls { display: grid; grid-template-columns: repeat(3, 56px);
+    gap: 6px; justify-content: center; margin: 10px auto; }
+  .controls button { margin: 0; padding: 12px 0; font-size: 20px; }
+  .empty { visibility: hidden; }
+  #message { min-height: 24px; font-weight: bold; }
+</style>
+</head>
+<body>
+  <h1>WEST VALLEY COLLEGE</h1>
+  <h2>⭐ Star Collector ⭐</h2>
+  <p>Use the arrow keys, WASD, or the touch controls to collect stars!</p>
+  <h3>Score: <span id="score">0</span></h3>
+  <canvas id="game" width="500" height="350" aria-label="Star Collector game"></canvas>
+  <div class="controls" aria-label="Touch controls">
+    <button class="empty" tabindex="-1"> </button><button data-key="ArrowUp">▲</button><button class="empty" tabindex="-1"> </button>
+    <button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button>
+  </div>
+  <div id="message">Collect as many stars as you can!</div>
+  <button id="restart">Restart Game</button>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const scoreEl = document.getElementById("score");
+const message = document.getElementById("message");
+const keys = {};
+let player, star, score, running, animationId;
+
+function placeStar() {
+  star = { x: 12 + Math.random() * 456, y: 28 + Math.random() * 294 };
+}
+function restart() {
+  player = { x: 237, y: 162, size: 26 };
+  score = 0; running = true;
+  scoreEl.textContent = score;
+  message.textContent = "Collect as many stars as you can!";
+  placeStar();
+}
+function keyDown(e) {
+  const k = e.key.toLowerCase();
+  if (["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k)) e.preventDefault();
+  keys[e.key] = true;
+  if (k === "w") keys.ArrowUp = true;
+  if (k === "s") keys.ArrowDown = true;
+  if (k === "a") keys.ArrowLeft = true;
+  if (k === "d") keys.ArrowRight = true;
+}
+function keyUp(e) {
+  const k = e.key.toLowerCase();
+  keys[e.key] = false;
+  if (k === "w") keys.ArrowUp = false;
+  if (k === "s") keys.ArrowDown = false;
+  if (k === "a") keys.ArrowLeft = false;
+  if (k === "d") keys.ArrowRight = false;
+}
+document.addEventListener("keydown", keyDown);
+document.addEventListener("keyup", keyUp);
+document.querySelectorAll("[data-key]").forEach(btn => {
+  const k = btn.dataset.key;
+  btn.addEventListener("pointerdown", e => { e.preventDefault(); keys[k] = true; });
+  ["pointerup","pointerleave","pointercancel"].forEach(evt =>
+    btn.addEventListener(evt, () => { keys[k] = false; }));
+});
+document.getElementById("restart").addEventListener("click", restart);
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (running) {
+    if (keys.ArrowUp) player.y -= 4;
+    if (keys.ArrowDown) player.y += 4;
+    if (keys.ArrowLeft) player.x -= 4;
+    if (keys.ArrowRight) player.x += 4;
+  }
+  player.x = Math.max(0, Math.min(canvas.width - player.size, player.x));
+  player.y = Math.max(0, Math.min(canvas.height - player.size, player.y));
+
+  ctx.fillStyle = "#174a8b";
+  ctx.fillRect(player.x, player.y, player.size, player.size);
+  ctx.font = "30px Arial";
+  ctx.fillText("⭐", star.x - 14, star.y + 10);
+
+  if (running &&
+      Math.abs((player.x + player.size/2) - star.x) < 27 &&
+      Math.abs((player.y + player.size/2) - star.y) < 27) {
+    score++;
+    scoreEl.textContent = score;
+    placeStar();
+    if (score % 10 === 0) message.textContent = "Amazing! " + score + " stars collected!";
+  }
+  animationId = requestAnimationFrame(draw);
+}
+restart();
+draw();
+</script>
+</body>
+</html>
